@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% from '_macros.html' import pager %}{% block content %}<h4>Stock movement log</h4>
+<form class="mb-3"><select name="reason" class="form-select w-auto d-inline" onchange="this.form.submit()"><option value="">All</option>{% for r in ['purchase','consumption','wastage','adjustment'] %}<option {{ 'selected' if r == reason }}>{{ r }}</option>{% endfor %}</select></form>
+<div class="card"><table class="table mb-0"><thead><tr><th>When</th><th>Ingredient</th><th>Change</th><th>Reason</th><th>Note</th></tr></thead><tbody>
+{% for m in page.items %}<tr><td>{{ m.created_at.strftime('%d %b %H:%M') }}</td><td>{{ m.ingredient.name }}</td><td class="{{ 'text-danger' if m.change < 0 else 'text-success' }}">{{ '%+g'|format(m.change) }} {{ m.ingredient.unit }}</td><td>{{ m.reason }}</td><td>{{ m.note }}</td></tr>{% endfor %}</tbody></table></div>
+{{ pager(page, 'inventory.movements') }}{% endblock %}

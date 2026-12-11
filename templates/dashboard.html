@@ -1,0 +1,52 @@
+{% extends 'base.html' %}{% block bodyattr %}data-live{% endblock %}{% block content %}
+<h4 class="mb-3">Admin Dashboard</h4>
+<div class="row g-3 mb-3" id="cards"></div>
+<div class="row g-3">
+ <div class="col-lg-8"><div class="card"><div class="card-body"><div class="d-flex justify-content-between"><h6>Revenue</h6>
+  <select id="range" class="form-select form-select-sm w-auto"><option value="daily">Daily</option><option value="weekly">Weekly</option><option value="monthly">Monthly</option></select></div>
+  <canvas id="cRev" height="110"></canvas></div></div></div>
+ <div class="col-lg-4"><div class="card h-100"><div class="card-body"><h6>Top food items</h6><canvas id="cFood"></canvas></div></div></div>
+ <div class="col-lg-6"><div class="card"><div class="card-body"><h6>Order trend (7 days)</h6><canvas id="cTrend" height="130"></canvas></div></div></div>
+ <div class="col-lg-6"><div class="card"><div class="card-body"><h6>Peak hours</h6><canvas id="cPeak" height="130"></canvas></div></div></div>
+ <div class="col-lg-6"><div class="card"><div class="card-body"><h6>Ingredient consumption (14 days)</h6><canvas id="cCons" height="130"></canvas></div></div></div>
+ <div class="col-lg-6"><div class="card"><div class="card-body"><h6>Staff performance</h6><canvas id="cStaff" height="130"></canvas></div></div></div>
+ <div class="col-lg-4"><div class="card h-100"><div class="card-body"><h6>Low-stock ingredients</h6><ul id="low" class="mb-0"></ul></div></div></div>
+ <div class="col-lg-4"><div class="card h-100"><div class="card-body"><h6>Predicted to run out</h6><ul id="pred" class="mb-0"></ul></div></div></div>
+ <div class="col-lg-4"><div class="card h-100"><div class="card-body"><h6>Insights</h6><div id="insights" class="small"></div></div></div></div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+let S, charts = {};
+const card = (t, v, c) => `<div class="col-6 col-lg-3"><div class="card stat" style="border-left-color:${c}"><div class="card-body py-2"><div class="small text-muted">${t}</div><div class="v">${v}</div></div></div></div>`;
+function draw(id, type, labels, data, label) {
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(document.getElementById(id), {type, data: {labels, datasets: [{label, data,
+    backgroundColor: type === 'doughnut' ? ['#0d6efd','#20c997','#ffc107','#dc3545','#6f42c1','#fd7e14','#198754','#0dcaf0'] : '#0d6efd88', borderColor: '#0d6efd', tension: .3}]},
+    options: {plugins: {legend: {display: type === 'doughnut'}}, scales: type === 'doughnut' ? {} : {y: {beginAtZero: true}}}});
+}
+function revenue() { const r = S.revenue[document.getElementById('range').value]; draw('cRev', 'line', r.labels, r.data, 'Revenue'); }
+fetch('{{ url_for("main.api_stats") }}').then(r => r.json()).then(s => {
+  S = s;
+  document.getElementById('cards').innerHTML =
+    card('Total orders', s.total_orders, '#0d6efd') + card("Today's revenue", 'Rs. ' + s.today_revenue.toFixed(0), '#198754') +
+    card('Pending orders', s.pending_orders, '#ffc107') + card('Completed orders', s.completed_orders, '#20c997') +
+    card('Ingredients in stock', s.ingredients_available + '/' + s.ingredients_total, '#6f42c1') +
+    card('Staff present', s.staff_present + '/' + s.staff_total, '#fd7e14') +
+    card('Avg prep time', s.avg_prep_time + ' min', '#dc3545') + card('Avg rating', s.avg_rating + ' ★ (' + s.feedback_count + ')', '#0dcaf0');
+  revenue();
+  draw('cFood', 'doughnut', s.food_sales.labels, s.food_sales.data, 'Sold');
+  draw('cTrend', 'line', s.order_trend.labels, s.order_trend.data, 'Orders');
+  draw('cPeak', 'bar', s.peak_hours.labels, s.peak_hours.data, 'Orders');
+  draw('cCons', 'bar', s.consumption.labels, s.consumption.data, 'Used');
+  draw('cStaff', 'bar', s.staff_perf.labels, s.staff_perf.data, 'Handled');
+  document.getElementById('low').innerHTML = s.low_stock.map(i => `<li class="text-danger">${i.name}: ${i.qty} ${i.unit}</li>`).join('') || '<li class="text-muted list-unstyled">All stocked</li>';
+  document.getElementById('pred').innerHTML = s.predictions.map(p => `<li>${p.name}: ~${p.days_left} days left (${p.daily} ${p.unit}/day)</li>`).join('') || '<li class="text-muted list-unstyled">Not enough history</li>';
+  document.getElementById('insights').innerHTML =
+    '<b>Peak hours:</b> ' + (s.peak_list.join(', ') || 'n/a') +
+    '<br><b>Best sellers:</b> ' + (s.best_sellers.map(b => b[0] + ' (' + b[1] + ')').join(', ') || 'n/a') +
+    '<br><b>Low sellers:</b> ' + (s.low_sellers.map(b => b[0] + ' (' + b[1] + ')').join(', ') || 'n/a');
+});
+document.getElementById('range').onchange = revenue;
+</script>{% endblock %}

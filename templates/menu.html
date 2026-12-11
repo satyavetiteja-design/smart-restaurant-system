@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% from '_macros.html' import pager %}{% block content %}
+<div class="d-flex justify-content-between mb-3"><h4>Menu</h4><a class="btn btn-primary" href="{{ url_for('menu.edit') }}"><i class="bi bi-plus-lg"></i> Add dish</a></div>
+<form class="row g-2 mb-3"><div class="col-md-4"><input name="q" value="{{ term }}" class="form-control" placeholder="Search dish"></div>
+<div class="col-md-3"><select name="cat" class="form-select"><option value="">All categories</option>{% for c in cats %}<option value="{{ c.id }}" {{ 'selected' if cat == c.id }}>{{ c.name }}</option>{% endfor %}</select></div>
+<div class="col-md-3"><select name="sort" class="form-select"><option value="name">Name</option><option value="price" {{ 'selected' if sort == 'price' }}>Price</option><option value="prep" {{ 'selected' if sort == 'prep' }}>Prep time</option></select></div>
+<div class="col-md-2"><button class="btn btn-outline-secondary w-100">Apply</button></div></form>
+<form method="post" action="{{ url_for('menu.add_category') }}" class="input-group mb-3 w-auto" style="max-width:360px"><input name="name" class="form-control" placeholder="New category" required><button class="btn btn-outline-primary">Add</button></form>
+<div class="row g-3">{% for f in page.items %}<div class="col-md-6 col-xl-3"><div class="card h-100">
+{% if f.image %}<img class="food-img" src="{{ url_for('static', filename='uploads/' ~ f.image) }}">{% else %}<div class="food-img bg-light d-flex align-items-center justify-content-center text-muted"><i class="bi bi-image fs-1"></i></div>{% endif %}
+<div class="card-body"><div class="fw-semibold">{{ f.name }}</div><div class="small text-muted">{{ f.category.name }} · {{ f.prep_time }} min</div>
+<div>{{ f.price|money }} {% if f.can_prepare %}<span class="badge text-bg-success">Available</span>{% elif not f.is_available %}<span class="badge text-bg-secondary">Disabled</span>{% else %}<span class="badge text-bg-danger">Low ingredients</span>{% endif %}
+{% if not f.recipes %}<span class="badge text-bg-warning">No recipe</span>{% endif %}</div></div>
+<div class="card-footer d-flex gap-1 flex-wrap"><a class="btn btn-sm btn-outline-primary" href="{{ url_for('menu.edit', fid=f.id) }}">Edit</a>
+<a class="btn btn-sm btn-outline-secondary" href="{{ url_for('menu.recipe', fid=f.id) }}">Recipe</a>
+<form method="post" action="{{ url_for('menu.toggle', fid=f.id) }}"><button class="btn btn-sm btn-outline-warning">{{ 'Disable' if f.is_available else 'Enable' }}</button></form>
+<form method="post" action="{{ url_for('menu.delete', fid=f.id) }}" onsubmit="return confirm('Delete this dish?')"><button class="btn btn-sm btn-outline-danger">Delete</button></form></div></div></div>{% endfor %}</div>
+{{ pager(page, 'menu.index') }}{% endblock %}

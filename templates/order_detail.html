@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% from '_macros.html' import badge %}{% block bodyattr %}data-live{% endblock %}{% block content %}
+<div class="d-flex justify-content-between"><h4>Order #{{ o.id }} {{ badge(o.status) }} {% if delayed(o) %}<span class="badge text-bg-danger">Delayed</span>{% endif %}</h4>
+<a href="{{ url_for('orders.list_orders') }}" class="btn btn-sm btn-outline-secondary">Back</a></div>
+<p class="text-muted">{{ o.order_type }}{% if o.table %} · Table {{ o.table.number }}{% endif %} · {{ o.customer_name or 'Guest' }} {{ o.customer_phone or '' }} · Waiter: {{ o.waiter.full_name if o.waiter else '-' }}</p>
+<div class="card mb-3"><table class="table mb-0"><thead><tr><th>Item</th><th>Qty</th><th>Price</th><th>Instructions</th><th>Kitchen</th></tr></thead><tbody>
+{% for i in o.items %}<tr><td>{{ i.food.name }}</td><td>{{ i.quantity }}</td><td>{{ (i.price * i.quantity)|money }}</td><td>{{ i.instructions or '-' }}</td>
+<td>{% if i.task %}{{ badge(i.task.status) }} {{ i.task.chef.full_name if i.task.chef else '' }}{% else %}-{% endif %}</td></tr>{% endfor %}
+<tr class="fw-bold"><td colspan="2">Subtotal</td><td colspan="3">{{ o.subtotal|money }}</td></tr></tbody></table></div>
+<div class="d-flex gap-2 flex-wrap">
+{% macro act(s, label, cls) %}<form method="post" action="{{ url_for('orders.update_status', oid=o.id) }}"><input type="hidden" name="status" value="{{ s }}"><button class="btn btn-{{ cls }}">{{ label }}</button></form>{% endmacro %}
+{% if o.status == 'Order Received' %}{{ act('Confirmed', 'Confirm & send to kitchen', 'success') }}{% endif %}
+{% if o.status == 'Ready to Serve' %}{{ act('Served', 'Mark served', 'primary') }}{% endif %}
+{% if o.status in ('Served',) %}{{ act('Completed', 'Complete', 'success') }}{% endif %}
+{% if o.status in ('Order Received', 'Confirmed') %}{{ act('Cancelled', 'Cancel order', 'outline-danger') }}{% endif %}
+{% if current_user.role_name in ('cashier','admin') and o.status in ('Ready to Serve','Served','Completed') and not o.payment %}
+<form method="post" action="{{ url_for('billing.generate', oid=o.id) }}"><button class="btn btn-warning">Generate bill</button></form>{% endif %}
+{% if o.payment %}<a class="btn btn-outline-primary" href="{{ url_for('billing.invoice', pid=o.payment.id) }}">View invoice</a>{% endif %}
+</div>{% endblock %}

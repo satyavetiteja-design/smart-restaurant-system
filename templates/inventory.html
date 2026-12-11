@@ -1,0 +1,28 @@
+{% extends 'base.html' %}{% from '_macros.html' import pager %}{% block content %}
+<div class="d-flex justify-content-between mb-3"><h4>Ingredients</h4><div>
+<a class="btn btn-outline-secondary" href="{{ url_for('inventory.report') }}"><i class="bi bi-download"></i> Report (CSV)</a>
+<button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#ingModal" onclick="fillIng()"><i class="bi bi-plus-lg"></i> Add</button></div></div>
+<form class="row g-2 mb-3"><div class="col-md-4"><input name="q" value="{{ term }}" class="form-control" placeholder="Search"></div>
+<div class="col-md-3"><select name="sort" class="form-select"><option value="name">Name</option><option value="stock" {{ 'selected' if sort == 'stock' }}>Stock</option><option value="expiry" {{ 'selected' if sort == 'expiry' }}>Expiry</option></select></div>
+<div class="col-md-3 pt-2"><label><input type="checkbox" name="low" value="1" {{ 'checked' if request.args.get('low') }}> Low stock only</label></div>
+<div class="col-md-2"><button class="btn btn-outline-secondary w-100">Apply</button></div></form>
+<div class="card table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Ingredient</th><th>Stock</th><th>Min</th><th>Expiry</th><th>Supplier</th><th>Adjust stock</th><th></th></tr></thead><tbody>
+{% for i in page.items %}<tr class="{{ 'table-danger' if i.is_low }}"><td>{{ i.name }} {% if i.is_low %}<span class="badge text-bg-danger">LOW</span>{% endif %}</td><td>{{ i.stock_qty }} {{ i.unit }}</td><td>{{ i.min_stock }}</td>
+<td>{% if i.expiry_date %}{{ i.expiry_date }} {% if i.expiry_date < today %}<span class="badge text-bg-danger">Expired</span>{% elif i.expiry_date <= soon %}<span class="badge text-bg-warning">Soon</span>{% endif %}{% else %}-{% endif %}</td>
+<td>{{ i.supplier.name if i.supplier else '-' }}</td>
+<td><form method="post" action="{{ url_for('inventory.adjust', iid=i.id) }}" class="d-flex gap-1"><input name="quantity" type="number" step="0.01" min="0.01" class="form-control form-control-sm" style="width:80px" required>
+<select name="reason" class="form-select form-select-sm" style="width:110px"><option value="purchase">Add</option><option value="wastage">Wastage</option><option value="adjustment">Correct +</option></select><button class="btn btn-sm btn-outline-primary">Go</button></form></td>
+<td class="text-nowrap"><button class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#ingModal" onclick='fillIng({{ {"id": i.id, "name": i.name, "unit": i.unit, "min_stock": i.min_stock, "expiry_date": i.expiry_date|string if i.expiry_date else "", "supplier_id": i.supplier_id or ""}|tojson }})'>Edit</button>
+<form method="post" action="{{ url_for('inventory.delete', iid=i.id) }}" class="d-inline" onsubmit="return confirm('Delete?')"><button class="btn btn-sm btn-outline-danger">×</button></form></td></tr>{% endfor %}</tbody></table></div>
+{{ pager(page, 'inventory.index') }}
+<div class="modal fade" id="ingModal"><div class="modal-dialog"><form method="post" action="{{ url_for('inventory.save_ingredient') }}" class="modal-content"><div class="modal-header"><h5 class="modal-title">Ingredient</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+<div class="modal-body"><input type="hidden" name="id" id="f_id"><div class="mb-2"><label class="form-label">Name</label><input name="name" id="f_name" class="form-control" required></div>
+<div class="row mb-2"><div class="col"><label class="form-label">Unit</label><input name="unit" id="f_unit" class="form-control" value="kg"></div><div class="col"><label class="form-label">Min stock</label><input name="min_stock" id="f_min" type="number" step="0.01" class="form-control" value="5"></div>
+<div class="col" id="openbox"><label class="form-label">Opening stock</label><input name="stock_qty" type="number" step="0.01" class="form-control" value="0"></div></div>
+<div class="mb-2"><label class="form-label">Expiry date</label><input name="expiry_date" id="f_exp" type="date" class="form-control"></div>
+<div><label class="form-label">Supplier</label><select name="supplier_id" id="f_sup" class="form-select"><option value="">None</option>{% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div></div>
+<div class="modal-footer"><button class="btn btn-primary">Save</button></div></form></div></div>{% endblock %}
+{% block scripts %}<script>
+function fillIng(i) { i = i || {}; f_id.value = i.id || ''; f_name.value = i.name || ''; f_unit.value = i.unit || 'kg'; f_min.value = i.min_stock ?? 5;
+  f_exp.value = i.expiry_date || ''; f_sup.value = i.supplier_id || ''; openbox.style.display = i.id ? 'none' : ''; }
+</script>{% endblock %}

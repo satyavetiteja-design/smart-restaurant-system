@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% from '_macros.html' import badge %}{% block bodyattr %}data-live{% endblock %}{% block content %}
+<h4>Tables</h4>
+<div class="row g-3 mb-4">{% for t in tables %}<div class="col-6 col-md-4 col-xl-3"><div class="card table-card t-{{ t.status }}"><div class="card-body">
+<div class="d-flex justify-content-between"><b>Table {{ t.number }}</b><span class="small">{{ t.capacity }} seats</span></div>{{ badge(t.status) }}
+<div class="small mt-1">Waiter: {{ t.waiter.full_name if t.waiter else '-' }}</div>
+<form method="post" action="{{ url_for('tables.update', tid=t.id) }}" class="mt-2 d-grid gap-1">
+<select name="status" class="form-select form-select-sm" onchange="this.form.submit()">{% for s in ['available','occupied','reserved','cleaning'] %}<option {{ 'selected' if s == t.status }}>{{ s }}</option>{% endfor %}</select>
+{% if current_user.role_name in ('admin',) or waiters %}<select name="waiter_id" class="form-select form-select-sm" onchange="this.form.submit()"><option value="">No waiter</option>{% for w in waiters %}<option value="{{ w.id }}" {{ 'selected' if t.waiter_id == w.id }}>{{ w.full_name }}</option>{% endfor %}</select>{% endif %}</form>
+</div></div></div>{% endfor %}</div>
+<div class="row g-3"><div class="col-lg-7"><h5>Upcoming reservations</h5><div class="card"><table class="table mb-0"><thead><tr><th>When</th><th>Guest</th><th>Table</th><th></th></tr></thead>
+{% for r in reservations %}<tr><td>{{ r.reserved_for.strftime('%d %b %H:%M') }}</td><td>{{ r.customer_name }} ({{ r.guests }})</td><td>T{{ r.table.number }}</td><td class="text-nowrap">
+<form method="post" action="{{ url_for('tables.reservation_action', rid=r.id, action='seat') }}" class="d-inline"><button class="btn btn-sm btn-success">Seat</button></form>
+<form method="post" action="{{ url_for('tables.reservation_action', rid=r.id, action='cancel') }}" class="d-inline"><button class="btn btn-sm btn-outline-danger">Cancel</button></form></td></tr>{% else %}<tr><td colspan="4" class="text-muted">None</td></tr>{% endfor %}</table></div></div>
+<div class="col-lg-5"><h5>Book a table</h5><form method="post" action="{{ url_for('tables.reserve') }}" class="card card-body">
+<select name="table_id" class="form-select mb-2">{% for t in tables %}<option value="{{ t.id }}">Table {{ t.number }} ({{ t.capacity }} seats)</option>{% endfor %}</select>
+<input name="customer_name" class="form-control mb-2" placeholder="Guest name" required><div class="row g-2 mb-2"><div class="col"><input name="phone" class="form-control" placeholder="Phone"></div><div class="col"><input name="guests" type="number" min="1" class="form-control" placeholder="Guests"></div></div>
+<input type="datetime-local" name="reserved_for" class="form-control mb-2" required><button class="btn btn-primary">Reserve</button></form>
+{% if current_user.role_name == 'admin' %}<form method="post" action="{{ url_for('tables.add') }}" class="card card-body mt-3"><h6>Add table</h6><div class="row g-2"><div class="col"><input name="number" type="number" class="form-control" placeholder="Number" required></div><div class="col"><input name="capacity" type="number" class="form-control" placeholder="Seats"></div><div class="col-auto"><button class="btn btn-outline-primary">Add</button></div></div></form>{% endif %}</div></div>{% endblock %}

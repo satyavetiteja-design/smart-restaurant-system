@@ -1,0 +1,8 @@
+{% extends 'base.html' %}{% block content %}
+<div class="d-flex justify-content-between mb-3"><h4>Notifications</h4>
+<form method="post" action="{{ url_for('main.mark_read') }}"><button class="btn btn-sm btn-outline-secondary">Mark all read</button></form></div>
+<div class="list-group">{% for n in items %}
+<div class="list-group-item {{ 'fw-semibold' if not n.is_read }}"><span class="badge text-bg-light border me-2">{{ n.category }}</span>{{ n.message }}
+<span class="float-end small text-muted">{{ n.created_at.strftime('%d %b %H:%M') }}</span></div>
+{% else %}<div class="list-group-item text-muted">Nothing yet.</div>{% endfor %}</div>
+{% endblock %}

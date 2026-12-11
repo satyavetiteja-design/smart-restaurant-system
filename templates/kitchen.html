@@ -1,0 +1,18 @@
+{% extends 'base.html' %}{% block bodyattr %}data-live{% endblock %}{% block content %}
+<h4 class="mb-3"><i class="bi bi-fire text-danger"></i> Kitchen Display <small class="text-muted fs-6">(highest priority first)</small></h4>
+<div class="row g-3">
+{% for r in rows %}{% set t = r.t %}
+<div class="col-md-6 col-xl-4"><div class="card ticket {{ 'late' if r.late }}">
+<div class="card-header d-flex justify-content-between"><b>Order #{{ r.o.id }} · {{ ('Table ' ~ r.o.table.number) if r.o.table else r.o.order_type }}</b>
+<span class="badge text-bg-{{ 'danger' if r.late else 'secondary' }}">{{ r.waited }} min</span></div>
+<div class="card-body"><div class="fs-5">{{ t.order_item.quantity }} × {{ t.order_item.food.name }}</div>
+<div class="small text-muted">{{ t.order_item.food.category.name }} · prep {{ t.order_item.food.prep_time }} min · Chef: {{ t.chef.full_name if t.chef else 'unassigned' }}</div>
+{% if t.order_item.instructions %}<div class="alert alert-warning py-1 my-2"><i class="bi bi-exclamation-triangle"></i> {{ t.order_item.instructions }}</div>{% endif %}
+{% if r.late %}<span class="badge text-bg-danger">DELAYED</span>{% endif %}
+<div class="mt-2 d-flex gap-2">
+{% if not t.chef_id %}<form method="post" action="{{ url_for('kitchen.claim', tid=t.id) }}"><button class="btn btn-outline-secondary btn-sm">Claim</button></form>{% endif %}
+{% if t.status == 'pending' %}<form method="post" action="{{ url_for('kitchen.start', tid=t.id) }}"><button class="btn btn-warning btn-sm">Start preparing</button></form>
+{% else %}<form method="post" action="{{ url_for('kitchen.ready', tid=t.id) }}"><button class="btn btn-success btn-sm">Mark ready</button></form>{% endif %}
+</div></div></div></div>
+{% else %}<div class="col-12 text-muted">No active kitchen tasks. Waiting for orders...</div>{% endfor %}
+</div>{% endblock %}

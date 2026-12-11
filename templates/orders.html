@@ -1,0 +1,13 @@
+{% extends 'base.html' %}{% from '_macros.html' import pager, badge %}{% block bodyattr %}data-live{% endblock %}{% block content %}
+<div class="d-flex justify-content-between mb-3"><h4>Orders</h4>
+{% if current_user.role_name in ('waiter','admin') %}<a class="btn btn-primary" href="{{ url_for('orders.new_order') }}"><i class="bi bi-plus-lg"></i> New order</a>{% endif %}</div>
+<form class="row g-2 mb-3"><div class="col-md-4"><input name="q" value="{{ term }}" class="form-control" placeholder="Order # or customer"></div>
+<div class="col-md-3"><select name="status" class="form-select"><option value="">All statuses</option>{% for s in statuses %}<option {{ 'selected' if s == status }}>{{ s }}</option>{% endfor %}</select></div>
+<div class="col-md-3"><select name="sort" class="form-select"><option value="new">Newest first</option><option value="old" {{ 'selected' if sort == 'old' }}>Oldest first</option></select></div>
+<div class="col-md-2"><button class="btn btn-outline-secondary w-100">Filter</button></div></form>
+<div class="table-responsive card"><table class="table table-hover mb-0 align-middle"><thead><tr><th>#</th><th>Type / Table</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Placed</th><th></th></tr></thead><tbody>
+{% for o in page.items %}<tr><td>{{ o.id }}</td><td>{{ o.order_type }}{% if o.table %} / T{{ o.table.number }}{% endif %}</td><td>{{ o.customer_name or '-' }}</td>
+<td>{{ o.items|length }}</td><td>{{ o.subtotal|money }}</td><td>{{ badge(o.status) }}{% if delayed(o) %} <span class="badge text-bg-danger">Delayed</span>{% endif %}</td>
+<td>{{ o.created_at.strftime('%d %b %H:%M') }}</td><td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('orders.detail', oid=o.id) }}">Open</a></td></tr>
+{% else %}<tr><td colspan="8" class="text-center text-muted py-4">No orders</td></tr>{% endfor %}</tbody></table></div>
+{{ pager(page, 'orders.list_orders') }}{% endblock %}

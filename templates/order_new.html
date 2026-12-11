@@ -1,0 +1,49 @@
+{% extends 'base.html' %}{% block content %}
+<h4 class="mb-3">New order</h4>
+<div class="row g-3"><div class="col-lg-8">
+<div class="mb-2 d-flex gap-2 flex-wrap"><input id="search" class="form-control w-auto" placeholder="Search dish">
+<button class="btn btn-sm btn-dark cat" data-c="">All</button>{% for c in categories %}<button class="btn btn-sm btn-outline-dark cat" data-c="{{ c.name }}">{{ c.name }}</button>{% endfor %}</div>
+<div class="row g-2" id="menu"></div></div>
+<div class="col-lg-4"><div class="card position-sticky" style="top:10px"><div class="card-body">
+<div class="btn-group w-100 mb-2" id="types"><button class="btn btn-primary" data-t="dine-in">Dine-in</button><button class="btn btn-outline-primary" data-t="takeaway">Takeaway</button><button class="btn btn-outline-primary" data-t="delivery">Delivery</button></div>
+<select id="table" class="form-select mb-2"><option value="">Select table</option>{% for t in tables %}<option value="{{ t.id }}" {{ 'disabled' if t.status in ('occupied',) }}>Table {{ t.number }} ({{ t.status }})</option>{% endfor %}</select>
+<input id="cname" class="form-control mb-2" placeholder="Customer name"><input id="phone" class="form-control mb-2" placeholder="Phone">
+<div id="cart"></div><hr><div class="d-flex justify-content-between fw-bold"><span>Total</span><span id="total">Rs. 0.00</span></div>
+<div id="err" class="text-danger small"></div>
+<button id="place" class="btn btn-success w-100 mt-2">Place order</button></div></div></div></div>
+{% endblock %}
+{% block scripts %}<script>
+const foods = {{ foods|tojson }}; let cart = {}, type = 'dine-in', cat = '';
+function renderMenu() {
+  const s = document.getElementById('search').value.toLowerCase();
+  document.getElementById('menu').innerHTML = foods.filter(f => (!cat || f.category === cat) && f.name.toLowerCase().includes(s)).map(f =>
+    `<div class="col-6 col-md-4"><div class="card food-card ${f.ok ? '' : 'off'}" onclick="add(${f.id})"><div class="card-body p-2"><div class="fw-semibold">${f.name}</div>
+    <div class="small text-muted">${f.category}</div><div>Rs. ${f.price.toFixed(2)} ${f.ok ? '' : '<span class="badge text-bg-danger">Unavailable</span>'}</div></div></div></div>`).join('');
+}
+function add(id) { cart[id] = cart[id] || {qty: 0, instructions: ''}; cart[id].qty++; renderCart(); }
+function setQty(id, d) { cart[id].qty += d; if (cart[id].qty <= 0) delete cart[id]; renderCart(); }
+function renderCart() {
+  let total = 0;
+  document.getElementById('cart').innerHTML = Object.entries(cart).map(([id, c]) => {
+    const f = foods.find(x => x.id == id); total += f.price * c.qty;
+    return `<div class="border-bottom py-1"><div class="d-flex justify-content-between"><span>${f.name}</span><span>
+    <button class="btn btn-sm btn-light" onclick="setQty(${id},-1)">-</button> ${c.qty} <button class="btn btn-sm btn-light" onclick="setQty(${id},1)">+</button></span></div>
+    <input class="form-control form-control-sm" placeholder="Special instructions (less spicy, no onions...)" value="${c.instructions}" oninput="cart[${id}].instructions=this.value"></div>`;
+  }).join('') || '<div class="text-muted">Cart is empty</div>';
+  document.getElementById('total').textContent = 'Rs. ' + total.toFixed(2);
+}
+document.getElementById('search').oninput = renderMenu;
+document.querySelectorAll('.cat').forEach(b => b.onclick = () => { cat = b.dataset.c; renderMenu(); });
+document.querySelectorAll('#types button').forEach(b => b.onclick = () => { type = b.dataset.t;
+  document.querySelectorAll('#types button').forEach(x => x.className = 'btn btn-outline-primary'); b.className = 'btn btn-primary';
+  document.getElementById('table').disabled = type !== 'dine-in'; });
+document.getElementById('place').onclick = async () => {
+  const body = {order_type: type, table_id: document.getElementById('table').value, customer_name: document.getElementById('cname').value,
+    phone: document.getElementById('phone').value, items: Object.entries(cart).map(([id, c]) => ({food_id: id, qty: c.qty, instructions: c.instructions}))};
+  if (type === 'dine-in' && !body.table_id) { document.getElementById('err').textContent = 'Select a table'; return; }
+  const r = await fetch('', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const d = await r.json();
+  if (d.ok) location = d.url; else document.getElementById('err').textContent = d.error;
+};
+renderMenu(); renderCart();
+</script>{% endblock %}

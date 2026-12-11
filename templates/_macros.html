@@ -1,0 +1,11 @@
+{% macro pager(page, endpoint) %}
+{% if page.pages > 1 %}
+<nav><ul class="pagination pagination-sm mt-3">
+{% for p in range(1, page.pages + 1) %}
+<li class="page-item {{ 'active' if p == page.page }}"><a class="page-link" href="{{ url_for(endpoint, **dict(request.args.to_dict(), page=p)) }}">{{ p }}</a></li>
+{% endfor %}</ul></nav>{% endif %}
+{% endmacro %}
+{% macro badge(status) %}
+{% set c = {'Order Received':'secondary','Confirmed':'info','Preparing':'warning','Ready to Serve':'primary','Served':'success','Completed':'success','Cancelled':'danger','paid':'success','pending':'warning','available':'success','occupied':'danger','reserved':'warning','cleaning':'info','ready':'success','ordered':'warning','delivered':'success'} %}
+<span class="badge text-bg-{{ c.get(status, 'secondary') }}">{{ status }}</span>
+{% endmacro %}

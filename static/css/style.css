@@ -1,0 +1,13 @@
+.layout{display:flex;min-height:100vh}
+.sidebar{width:230px;flex-shrink:0}
+@media(min-width:992px){.sidebar{position:sticky;top:0;height:100vh;overflow-y:auto}}
+.sidebar .nav-link{color:#cbd5e1;padding:.6rem 1rem}
+.sidebar .nav-link:hover,.sidebar .nav-link.active{background:#334155;color:#fff}
+.content{flex:1;min-width:0;background:#f4f6f9}
+.stat{border-left:4px solid #0d6efd}.stat .v{font-size:1.6rem;font-weight:700}
+.table-card{min-height:110px}
+.t-available{background:#d1e7dd}.t-occupied{background:#f8d7da}.t-reserved{background:#fff3cd}.t-cleaning{background:#cff4fc}
+.ticket.late{border:2px solid #dc3545}
+.food-card{cursor:pointer}.food-card.off{opacity:.45;pointer-events:none}
+.food-img{height:90px;object-fit:cover;width:100%}
+@media print{.sidebar,.navbar,.no-print,.toast-container{display:none!important}.content{background:#fff}}

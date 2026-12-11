@@ -1,0 +1,11 @@
+Flask==3.0.3
+Flask-SQLAlchemy==3.1.1
+Flask-Login==0.6.3
+Flask-SocketIO==5.3.6
+SQLAlchemy==2.0.31
+PyMySQL==1.1.1
+cryptography==43.0.0
+pandas==2.2.2
+numpy==2.0.1
+python-dotenv==1.0.1
+simple-websocket==1.0.0

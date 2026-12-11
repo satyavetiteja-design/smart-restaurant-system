@@ -1,0 +1,17 @@
+{% extends 'base.html' %}{% from '_macros.html' import pager %}{% block content %}
+<div class="d-flex justify-content-between mb-3"><h4>Staff</h4><button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addModal"><i class="bi bi-person-plus"></i> Add employee</button></div>
+<form class="mb-3"><input name="q" value="{{ term }}" class="form-control w-auto d-inline" placeholder="Search name"> <button class="btn btn-outline-secondary">Search</button></form>
+<div class="card table-responsive"><table class="table align-middle mb-0"><thead><tr><th>Name</th><th>Role</th><th>Phone</th><th>Rate/hr</th><th>Active workload</th><th>Status</th><th></th></tr></thead><tbody>
+{% for e in page.items %}<tr><td>{{ e.full_name }}<div class="small text-muted">{{ e.user.username if e.user }}{% if e.specialty %} · {{ e.specialty }}{% endif %}</div></td><td>{{ e.role.name }}</td><td>{{ e.phone }}</td><td>{{ e.hourly_rate }}</td>
+<td>{{ load[e.id] }}</td><td>{% if e.user and not e.user.active %}<span class="badge text-bg-secondary">Removed</span>{% elif e.is_available %}<span class="badge text-bg-success">Available</span>{% else %}<span class="badge text-bg-warning">Unavailable</span>{% endif %}</td>
+<td class="text-nowrap"><form method="post" action="{{ url_for('staff.availability', eid=e.id) }}" class="d-inline"><button class="btn btn-sm btn-outline-secondary">Toggle availability</button></form>
+<form method="post" action="{{ url_for('staff.remove', eid=e.id) }}" class="d-inline" onsubmit="return confirm('Remove employee?')"><button class="btn btn-sm btn-outline-danger">Remove</button></form></td></tr>{% endfor %}</tbody></table></div>
+{{ pager(page, 'staff.index') }}
+<div class="modal fade" id="addModal"><div class="modal-dialog"><form method="post" action="{{ url_for('staff.add') }}" class="modal-content"><div class="modal-header"><h5 class="modal-title">Add employee</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+<div class="modal-body row g-2"><div class="col-12"><input name="full_name" class="form-control" placeholder="Full name" required></div>
+<div class="col-6"><input name="username" class="form-control" placeholder="Username" required></div><div class="col-6"><input name="password" type="password" minlength="6" class="form-control" placeholder="Password" required></div>
+<div class="col-12"><input name="email" type="email" class="form-control" placeholder="Email" required></div><div class="col-6"><input name="phone" class="form-control" placeholder="Phone"></div>
+<div class="col-6"><input name="hourly_rate" type="number" class="form-control" placeholder="Hourly rate"></div><div class="col-12"><input name="address" class="form-control" placeholder="Address"></div>
+<div class="col-6"><select name="role_id" class="form-select">{% for r in roles %}<option value="{{ r.id }}">{{ r.name }}</option>{% endfor %}</select></div>
+<div class="col-6"><input name="specialty" class="form-control" placeholder="Chef specialty (category)"></div></div>
+<div class="modal-footer"><button class="btn btn-primary">Add</button></div></form></div></div>{% endblock %}

@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% from '_macros.html' import badge %}{% block content %}
+<div class="card mx-auto" style="max-width:520px"><div class="card-body">
+<div class="text-center mb-3"><h5 class="mb-0">Smart Restaurant</h5><small class="text-muted">Invoice #{{ p.id }} · Order #{{ p.order_id }} · {{ p.created_at.strftime('%d %b %Y %H:%M') }}</small></div>
+<table class="table table-sm"><thead><tr><th>Item</th><th class="text-end">Qty</th><th class="text-end">Amount</th></tr></thead>
+{% for i in p.order.items %}<tr><td>{{ i.food.name }}</td><td class="text-end">{{ i.quantity }}</td><td class="text-end">{{ (i.price * i.quantity)|money }}</td></tr>{% endfor %}
+<tr><td colspan="2">Subtotal</td><td class="text-end">{{ p.subtotal|money }}</td></tr>
+{% if p.discount %}<tr><td colspan="2">Discount</td><td class="text-end">- {{ p.discount|money }}</td></tr>{% endif %}
+<tr><td colspan="2">Tax</td><td class="text-end">{{ p.tax|money }}</td></tr>
+{% if p.service_charge %}<tr><td colspan="2">Service charge</td><td class="text-end">{{ p.service_charge|money }}</td></tr>{% endif %}
+<tr class="fw-bold fs-5"><td colspan="2">Total</td><td class="text-end">{{ p.total|money }}</td></tr></table>
+<div class="mb-3">Status: {{ badge(p.status) }} {% if p.method %}via {{ p.method|upper }}{% endif %}</div>
+<div class="no-print">
+{% if p.status == 'pending' %}<form method="post" action="{{ url_for('billing.pay', pid=p.id) }}" class="d-flex gap-2"><select name="method" class="form-select">{% for m in ['cash','upi','card','online'] %}<option value="{{ m }}">{{ m|upper }}</option>{% endfor %}</select><button class="btn btn-success">Record payment</button></form>
+{% else %}<button class="btn btn-outline-secondary" onclick="print()"><i class="bi bi-printer"></i> Print</button>
+<form method="post" action="{{ url_for('billing.feedback', pid=p.id) }}" class="d-flex gap-2 mt-3"><select name="rating" class="form-select w-auto">{% for r in [5,4,3,2,1] %}<option>{{ r }}</option>{% endfor %}</select><input name="comment" class="form-control" placeholder="Customer feedback"><button class="btn btn-outline-primary">Save</button></form>{% endif %}
+<a class="btn btn-link" href="{{ url_for('billing.index') }}">Back to billing</a></div></div></div>{% endblock %}
